@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <title>Liste des Emprunts</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css">
+  <style>
+    .livre-perdu {
+      background-color: #ffcccc !important;
+      color: #cc0000;
+      font-weight: bold;
+    }
+
+    .emprunt-retard {
+      background-color: #fff3cd !important;
+      color: #856404;
+    }
+
+    .emprunt-termine {
+      background-color: #d4edda !important;
+      color: #155724;
+    }
+
+    .status-badge {
+      padding: 0.25rem 0.5rem;
+      border-radius: 0.25rem;
+      font-size: 0.875rem;
+    }
+
+    .badge-disponible {
+      background-color: #28a745;
+      color: white;
+    }
+
+    .badge-emprunte {
+      background-color: #007bff;
+      color: white;
+    }
+
+    .badge-perdu {
+      background-color: #dc3545;
+      color: white;
+    }
+  </style>
+</head>
+<body>
+<div class="container mt-4">
+  <h1>Liste des Emprunts</h1>
+
+  <div class="mb-3">
+    <a th:href="@{/emprunts/nouveau}" class="btn btn-primary">Nouvel emprunt</a>
+    <a th:href="@{/livres}" class="btn btn-secondary">Liste des livres</a>
+    <a th:href="@{/emprunts/retard}" class="btn btn-warning">Emprunts en retard</a>
+  </div>
+
+  <!-- 3.c) Affichage des emprunts avec différents styles selon l'état -->
+  <table class="table table-striped">
+    <thead class="table-dark">
+    <tr>
+      <th>ID</th>
+      <th>Livre</th>
+      <th>Utilisateur</th>
+      <th>Date Emprunt</th>
+      <th>Date Retour Prévue</th>
+      <th>Date Retour Effectif</th>
+      <th>État Livre</th>
+      <th>Actions</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="emprunt : ${emprunts}"
+        th:class="${emprunt.livre.status == 'PERDU'} ? 'livre-perdu' :
+                             ${emprunt.estEnRetard() and not emprunt.estRetourne()} ? 'emprunt-retard' :
+                             ${emprunt.estRetourne()} ? 'emprunt-termine' : ''">
+
+      <td th:text="${emprunt.id}"></td>
+      <td>
+        <strong th:text="${emprunt.livre.titre}"></strong><br>
+        <small class="text-muted" th:text="${emprunt.livre.auteur}"></small>
+      </td>
+      <td th:text="${emprunt.utilisateur.nomComplet}"></td>
+      <td th:text="${#temporals.format(emprunt.dateEmprunt, 'dd/MM/yyyy')}"></td>
+      <td th:text="${#temporals.format(emprunt.dateRetourPrevu, 'dd/MM/yyyy')}"></td>
+      <td>
+                        <span th:if="${emprunt.dateRetourEffectif}"
+                              th:text="${#temporals.format(emprunt.dateRetourEffectif, 'dd/MM/yyyy')}">
+                        </span>
+        <span th:unless="${emprunt.dateRetourEffectif}" class="text-muted">
+                            Non retourné
+                        </span>
+      </td>
+      <td>
+        <!-- Affichage du statut avec un badge coloré -->
+        <span th:switch="${emprunt.livre.status}" class="status-badge">
+                            <span th:case="'DISPONIBLE'" class="badge-disponible">
+                                [[${emprunt.livre.status}]]
+                            </span>
+                            <span th:case="'EMPRUNTE'" class="badge-emprunte">
+                                [[${emprunt.livre.status}]]
+                            </span>
+                            <span th:case="'PERDU'" class="badge-perdu">
+                                [[${emprunt.livre.status}]]
+                            </span>
+                        </span>
+
+        <!-- Indicateur de retard -->
+        <span th:if="${emprunt.estEnRetard() and not emprunt.estRetourne()}"
+              class="badge bg-warning text-dark ms-1">
+                            EN RETARD
+                        </span>
+      </td>
+      <td>
+        <a th:href="@{/emprunts/{id}(id=${emprunt.id})}"
+           class="btn btn-sm btn-info">Détails</a>
+
+        <!-- Bouton retourner si non retourné -->
+        <a th:if="${not emprunt.estRetourne()}"
+           th:href="@{/emprunts/{id}/retourner(id=${emprunt.id})}"
+           class="btn btn-sm btn-success">Retourner</a>
+      </td>
+    </tr>
+    </tbody>
+  </table>
+
+  <!-- Message si aucun emprunt -->
+  <div th:if="${#lists.isEmpty(emprunts)}" class="alert alert-info">
+    Aucun emprunt enregistré pour le moment.
+  </div>
+
+  <!-- Statistiques -->
+  <div class="row mt-4">
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Emprunts actifs</h5>
+          <p class="card-text" th:text="${#lists.size(emprunts.^[!estRetourne()])}">0</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Emprunts en retard</h5>
+          <p class="card-text" th:text="${#lists.size(emprunts.^[estEnRetard() and !estRetourne()])}">0</p>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card">
+        <div class="card-body">
+          <h5 class="card-title">Livres perdus</h5>
+          <p class="card-text" th:text="${#lists.size(emprunts.^[livre.status == 'PERDU'])}">0</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@
